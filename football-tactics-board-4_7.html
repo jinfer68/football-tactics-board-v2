@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>場上的戰術板 · 由淺入深的足球戰術地圖</title>
+<style>
+:root{
+  --turf-900:#0E1714; --turf-850:#11201B; --turf-800:#16241F; --turf-700:#20332C;
+  --chalk:#ECF3EE; --sage:#9FB3A8; --dim:#6E8077;
+  --line:rgba(236,243,238,.15); --line-2:rgba(236,243,238,.30);
+  --mark:#F2B544; --mark-soft:rgba(242,181,68,.13);
+  --cool:#56B6C9; --cool-soft:rgba(86,182,201,.13);
+  --sans:"PingFang TC","Noto Sans TC","Hiragino Sans TC","Microsoft JhengHei",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--turf-900);color:var(--chalk);font-family:var(--sans);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mark)}
+h2{font-weight:800;font-size:clamp(1.4rem,3.2vw,2rem);letter-spacing:-.01em;line-height:1.18;margin:.4rem 0 .35rem}
+p{color:var(--sage)}
+.mk{color:var(--mark)} .cl{color:var(--cool)}
+
+header{position:sticky;top:0;z-index:40;background:rgba(14,23,20,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:14px;max-width:1120px;margin:0 auto;padding:11px 22px}
+.brand{font-family:var(--mono);font-weight:600;letter-spacing:.1em;font-size:.86rem;white-space:nowrap}
+.brand b{color:var(--mark)}
+.hd .tag{color:var(--sage);font-size:.82rem;margin-left:auto;white-space:nowrap}
+.hd-progress-wrap{height:3px;background:var(--turf-700);position:absolute;bottom:0;left:0;right:0}
+.hd-progress-fill{height:100%;background:var(--mark);transition:width .4s cubic-bezier(.4,0,.2,1);width:12.5%}
+@media(max-width:700px){.hd .tag{display:none}}
+
+.intro{padding:24px 0 6px;transition:padding .35s}
+.intro .start{font-family:var(--mono);font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mark);display:flex;align-items:center;gap:12px}
+.intro h1{font-weight:800;font-size:clamp(1.5rem,3.4vw,2.1rem);letter-spacing:-.015em;margin:.4rem 0 .5rem;transition:all .35s}
+.intro p{color:var(--chalk);font-size:.98rem;max-width:66ch;transition:all .35s}
+.intro .path{color:var(--sage);font-size:.86rem;margin-top:.5rem}
+.intro .path b{color:var(--mark);font-weight:600}
+.intro-toggle{margin-left:auto;font-family:var(--mono);font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);background:none;border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer;transition:color .2s,border-color .2s;white-space:nowrap}
+.intro-toggle:hover{color:var(--sage);border-color:var(--line-2)}
+.intro.collapsed{padding:8px 0}
+.intro.collapsed h1,.intro.collapsed p{display:none}
+.intro.collapsed .intro-toggle{color:var(--mark);border-color:rgba(242,181,68,.4)}
+
+.stage{display:flex;align-items:flex-start;padding:14px 0 26px}
+.board{display:grid;grid-template-columns:minmax(260px,46%) 1fr;gap:32px;width:100%;align-items:start}
+.pitch-wrap{display:flex;justify-content:center}
+.pitchSvg{width:100%;height:auto;max-height:68dvh;display:block}
+.ln{fill:none;stroke:var(--line);stroke-width:1}
+
+#g-dots .dot{transition:transform .56s cubic-bezier(.2,.75,.2,1),opacity .32s}
+.dot .inner{transition:transform .26s cubic-bezier(.2,.75,.2,1)}
+.dot circle{stroke:rgba(14,23,20,.5);stroke-width:.5;transition:fill .35s}
+.dot text{font-family:var(--mono);font-size:8.5px;font-weight:600;fill:#0E1714;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.dot[data-line="gk"] circle{fill:var(--dim)}
+.dot[data-line="df"] circle{fill:var(--cool)}
+.dot[data-line="mf"] circle{fill:var(--sage)}
+.dot[data-line="fw"] circle{fill:var(--mark)}
+.dot[data-line="def"] circle{fill:var(--cool)}
+.dot[data-line="atk"] circle{fill:var(--mark)}
+.dot[data-line="role"] circle{fill:var(--sage)}
+.dot.hot circle{fill:var(--mark)!important}
+
+.zone-tint{fill:var(--cool-soft)}
+.zone14{fill:var(--mark-soft);stroke:var(--mark);stroke-width:.6;stroke-dasharray:3 3}
+.zdash{stroke:var(--line-2);stroke-width:.8;stroke-dasharray:5 4;fill:none}
+.ztext{font-family:var(--mono);font-size:7.5px;fill:var(--sage);text-anchor:middle}
+#g-zones{transition:opacity .35s}
+#ball{transition:cx .55s ease,cy .55s ease,opacity .35s}
+.panel .meta.step{border-left:2px solid transparent;padding-left:10px;margin-left:-2px;border-radius:0 8px 8px 0;transition:border-color .3s,opacity .3s,background .3s;opacity:.45;cursor:pointer}
+.panel .meta.step:hover{opacity:.8}
+.panel .meta.step.on{border-left-color:var(--mark);opacity:1;background:var(--mark-soft)}
+.panel .meta.step.on p{color:var(--chalk)}
+#g-ghost circle{fill:none;stroke:var(--line-2);stroke-width:1;stroke-dasharray:2 2}
+#g-ghost{transition:opacity .3s}
+#g-disp line{stroke:var(--mark);stroke-width:1.1;opacity:.55;stroke-linecap:round}
+
+.tabs{display:flex;flex-wrap:nowrap;gap:5px;background:var(--turf-850);border:1px solid var(--line);border-radius:12px;padding:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;font-family:var(--sans);font-weight:600;font-size:.82rem;color:var(--sage);background:transparent;border:0;border-radius:8px;padding:9px 10px;cursor:pointer;transition:all .2s;white-space:nowrap;position:relative;scroll-snap-align:start}
+.tabs button:hover{color:var(--chalk)}
+.tabs button[aria-pressed="true"]{color:#0E1714;background:var(--mark)}
+.tabs button .no{font-family:var(--mono);font-size:.62rem;opacity:.6;margin-right:3px}
+.station-tools{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:10px}
+.station-tools button{font-family:var(--sans);font-size:.78rem;font-weight:700;color:var(--chalk);background:var(--turf-850);border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.station-tools button:hover{border-color:var(--line-2);color:var(--mark)}
+#nextStation{background:var(--mark);color:#0E1714;border-color:var(--mark)}
+#nextStation:not(:disabled):hover{background:#d9a43e;border-color:#d9a43e}
+#nextStation:disabled{background:var(--turf-850);color:var(--dim);border-color:var(--line)}
+.station-progress{height:100%;min-height:34px;display:flex;align-items:center;justify-content:center;background:rgba(236,243,238,.05);border:1px solid var(--line);border-radius:9px;font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;color:var(--sage);text-transform:uppercase;text-align:center}
+.coach{margin-top:12px;background:rgba(242,181,68,.08);border:1px solid rgba(242,181,68,.28);border-left:3px solid var(--mark);border-radius:0 12px 12px 0;padding:12px 14px;position:relative;transition:opacity .25s,max-height .3s}
+.coach.hidden{display:none}
+.coach .k{font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;color:var(--mark);text-transform:uppercase;padding-right:28px}
+.coach p{font-size:.88rem;color:var(--chalk);margin-top:.25rem}
+.coach b{color:var(--mark);font-weight:700}
+.coach-close{position:absolute;top:10px;right:10px;background:none;border:none;cursor:pointer;color:var(--dim);font-size:1rem;line-height:1;padding:2px 5px;border-radius:4px;transition:color .2s}
+.coach-close:hover{color:var(--chalk)}
+.legend-mini{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;font-family:var(--mono);font-size:.67rem;color:var(--dim)}
+.legend-mini span{display:inline-flex;align-items:center;gap:5px;background:rgba(236,243,238,.05);border:1px solid var(--line);border-radius:999px;padding:4px 8px}
+.sw{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--sage)}
+.sw.mark{background:var(--mark)} .sw.cool{background:var(--cool)} .sw.ball{background:var(--chalk)}
+.sw.ghost{background:transparent;border:1px dashed var(--line-2)}
+.sub-title{font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin:18px 0 9px}
+.station-concept{margin-top:16px;font-size:1.02rem;line-height:1.4}
+.station-concept .cn{font-weight:700;color:var(--chalk)}
+.station-concept .cd{color:var(--sage)}
+.sub{min-height:42px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{font-family:var(--sans);font-weight:600;font-size:.86rem;color:var(--sage);background:var(--turf-800);border:1px solid var(--line);border-radius:9px;padding:8px 13px;cursor:pointer;transition:all .2s}
+.row button:hover{color:var(--chalk);border-color:var(--line-2)}
+.row button[aria-pressed="true"]{color:#0E1714;background:var(--mark);border-color:var(--mark)}
+.chip-lg{width:100%;font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;margin:8px 0 2px}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:var(--turf-700);margin:8px 0 6px;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--mark);border:3px solid var(--turf-900);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--mark);border:3px solid var(--turf-900);cursor:pointer}
+.scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+
+.panel{background:var(--turf-800);border:1px solid var(--line);border-radius:14px;padding:20px 22px;min-height:148px}
+.panel .pe{font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mark)}
+.panel h3{font-weight:700;font-size:1.12rem;margin:.35rem 0 .55rem}
+.panel p{font-size:.93rem;color:var(--chalk)}
+.panel .meta{margin-top:.7rem}
+.panel .meta .k{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;color:var(--cool);text-transform:uppercase}
+.panel .meta p{font-size:.88rem;color:var(--sage);margin-top:.1rem}
+.seq-tools{display:flex;flex-wrap:wrap;gap:8px;margin:.85rem 0 .1rem}
+.seq-tools button{font-family:var(--sans);font-size:.8rem;font-weight:700;color:#0E1714;background:var(--mark);border:0;border-radius:8px;padding:7px 11px;cursor:pointer}
+.seq-tools .ghost-btn{color:var(--chalk);background:var(--turf-700);border:1px solid var(--line)}
+
+.concept{border-top:1px solid var(--line);padding:clamp(40px,6vw,60px) 0}
+.sec-head{max-width:62ch;margin-bottom:18px}
+.lead{color:var(--chalk);font-size:1rem;max-width:62ch}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.chk{display:flex;gap:11px;background:var(--turf-800);border:1px solid var(--line);border-radius:11px;padding:13px 15px}
+.chk .num{font-family:var(--mono);color:var(--mark);font-weight:700;font-size:.85rem;flex:none}
+.chk p{font-size:.9rem;color:var(--chalk)}
+.flow{margin-top:16px;background:var(--turf-850);border:1px dashed var(--line-2);border-radius:12px;padding:16px 18px}
+.flow .pe{font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mark)}
+.flow .steps{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:9px;font-size:.9rem}
+.flow .steps span{background:var(--turf-700);border-radius:8px;padding:5px 11px}
+.flow .steps i{color:var(--dim);font-style:normal}
+.note{margin-top:18px;background:var(--turf-800);border:1px solid var(--line);border-left:3px solid var(--cool);border-radius:0 12px 12px 0;padding:15px 18px}
+.note .k{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;color:var(--cool);text-transform:uppercase}
+.note p{font-size:.92rem;color:var(--chalk);margin-top:.3rem}
+
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--dim);font-size:.82rem}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-family:var(--mono);letter-spacing:.08em}
+
+.controls{max-height:calc(100dvh - 90px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-right:2px}
+.controls::-webkit-scrollbar{width:4px}
+.controls::-webkit-scrollbar-track{background:transparent}
+.controls::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.pitch-wrap{position:sticky;top:16px}
+@media(max-width:760px){
+  .board{grid-template-columns:1fr;gap:20px}
+  .pitchSvg{max-height:50dvh}
+  .checks{grid-template-columns:1fr}
+  .station-tools{grid-template-columns:1fr 1fr}
+  .station-progress{grid-column:1 / -1;grid-row:1}
+  .controls{max-height:none;overflow-y:visible}
+  .pitch-wrap{position:static}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px;border-radius:4px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd">
+    <div class="brand"><b>⬡</b> 場上的戰術板</div>
+    <div class="tag">由淺入深 · 一塊球場,八站學會看戰術</div>
+  </div>
+  <div class="hd-progress-wrap"><div class="hd-progress-fill" id="hdProgress"></div></div>
+</header>
+
+<div class="wrap intro" id="introBlock">
+  <span class="start">從這裡開始 · Start here<button class="intro-toggle" id="introToggle" aria-label="收合說明">收合</button></span>
+  <h1>足球是空間與時間的爭奪</h1>
+  <p>每一個戰術,本質上都在「為自己製造優勢、破壞對方的優勢」。這塊板把這件事拆成八站,讓你一層層看懂。</p>
+  <p class="path">下方分頁<b>由左到右</b>就是學習順序:先建立<b>詞彙</b>(球場與位置)→ 再看<b>結構與運作</b>(陣型、攻守時刻、機制)→ 最後是<b>理論</b>(製造優勢、風格、哲學)。建議照順序逛一遍。</p>
+</div>
+
+<section class="stage">
+  <div class="wrap board">
+    <div class="pitch-wrap">
+      <svg id="board" class="pitchSvg" viewBox="0 0 300 462" aria-label="互動戰術板"></svg>
+    </div>
+    <div class="controls">
+      <div class="tabs" id="tabs"></div>
+      <div class="station-tools" aria-label="站別導覽">
+        <button id="prevStation" type="button">上一站</button>
+        <div class="station-progress" id="stationProgress"></div>
+        <button id="nextStation" type="button">下一站</button>
+      </div>
+      <div class="station-concept" id="stationConcept"></div>
+      <div class="coach" id="coach"></div>
+      <div class="legend-mini" aria-label="圖例">
+        <span><i class="sw mark"></i>橘=主動方/重點</span>
+        <span><i class="sw cool"></i>藍=對手/防守方</span>
+        <span><i class="sw ball"></i>白=球</span>
+        <span><i class="sw ghost"></i>虛線=原位置/提示區</span>
+      </div>
+      <div class="sub-title" id="subTitle">選項</div>
+      <div class="sub" id="sub"></div>
+      <div class="panel" id="panel"></div>
+    </div>
+  </div>
+</section>
+
+<section class="concept" id="watch">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">終點 · 看球應用</span>
+      <h2>把一切變成「看球」的能力</h2>
+      <p class="lead">前面七站教你看懂空間、結構與理論;這一站把它收成幾個立刻能用的觀看習慣與讀盤順序。</p>
+    </div>
+    <div class="checks" id="checks"></div>
+    <div class="flow">
+      <span class="pe">讀盤流程</span>
+      <div class="steps">
+        <span>現在是哪個<i>時刻</i></span><i>→</i>
+        <span>球在哪個<i>區 / 通道</i></span><i>→</i>
+        <span>誰佔了哪種<i>優勢</i></span><i>→</i>
+        <span>最後才回到<i>陣型</i></span>
+      </div>
+    </div>
+    <div class="note">
+      <span class="k">進階 · 臨場博弈</span>
+      <p>看懂以上之後,真正好看的是教練席上的對抗:領先後要「壓上控制」還是「退守保平」?換人是補強防守還是放手一搏?好教練會在半場讀出對手的弱點,再用陣型微調與換人去反制。比賽常常不是被先發陣容決定,而是被下半場的調度決定。</p>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap"><span>場上的戰術板 · 由淺入深版</span><span>SPACE · TIME · SUPERIORITY</span></div></footer>
+
+<script>
+const NS="http://www.w3.org/2000/svg";
+const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+const svg=document.getElementById("board");
+
+const LINES=`
+<defs><marker id="arw" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="context-stroke" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect class="ln" x="10" y="10" width="280" height="442" rx="3"/>
+<line class="ln" x1="10" y1="231" x2="290" y2="231"/>
+<circle class="ln" cx="150" cy="231" r="34"/>
+<rect class="ln" x="85" y="10" width="130" height="52"/>
+<rect class="ln" x="130" y="6" width="40" height="4"/>
+<rect class="ln" x="85" y="400" width="130" height="52"/>
+<rect class="ln" x="130" y="452" width="40" height="4"/>`;
+svg.insertAdjacentHTML("beforeend",LINES);
+const gZones=document.createElementNS(NS,"g"); gZones.id="g-zones"; gZones.setAttribute("opacity","0"); svg.appendChild(gZones);
+const gGhost=document.createElementNS(NS,"g"); gGhost.id="g-ghost"; svg.appendChild(gGhost);
+const gDisp=document.createElementNS(NS,"g"); gDisp.id="g-disp"; svg.appendChild(gDisp);
+const gAnno=document.createElementNS(NS,"g"); gAnno.id="g-anno"; svg.appendChild(gAnno);
+const gDots=document.createElementNS(NS,"g"); gDots.id="g-dots"; svg.appendChild(gDots);
+const ball=document.createElementNS(NS,"circle"); ball.id="ball"; ball.setAttribute("r","4.5"); ball.setAttribute("fill","var(--mark)"); ball.setAttribute("opacity","0"); svg.appendChild(ball);
+
+gZones.innerHTML=`
+ <rect class="zone-tint" x="66" y="10" width="56" height="442"/>
+ <rect class="zone-tint" x="178" y="10" width="56" height="442"/>
+ <rect class="zone14" x="122" y="62" width="56" height="60"/>
+ <line class="zdash" x1="10" y1="157" x2="290" y2="157"/>
+ <line class="zdash" x1="10" y1="304" x2="290" y2="304"/>
+ <line class="zdash" x1="66" y1="10" x2="66" y2="452"/>
+ <line class="zdash" x1="122" y1="10" x2="122" y2="452"/>
+ <line class="zdash" x1="178" y1="10" x2="178" y2="452"/>
+ <line class="zdash" x1="234" y1="10" x2="234" y2="452"/>
+ <text class="ztext" x="150" y="92">Zone 14</text>
+ <g id="zhi"></g>`;
+const zhi=document.getElementById("zhi");
+
+const pool=[];
+for(let i=0;i<11;i++){
+  const outer=document.createElementNS(NS,"g"); outer.setAttribute("class","dot"); outer.style.opacity="0";
+  const inner=document.createElementNS(NS,"g"); inner.setAttribute("class","inner");
+  const c=document.createElementNS(NS,"circle"); c.setAttribute("r","11");
+  const t=document.createElementNS(NS,"text");
+  inner.appendChild(c); inner.appendChild(t); outer.appendChild(inner); gDots.appendChild(outer);
+  const o={outer,inner,t,role:null};
+  pool.push(o);
+  outer.addEventListener("click",()=>{ if(state.mode==="role"&&o.role) selectRole(o.role); });
+  outer.addEventListener("keydown",e=>{ if(state.mode==="role"&&o.role&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selectRole(o.role);} });
+}
+function place(list,{clickable=false}={}){
+  for(let i=0;i<11;i++){
+    const d=pool[i];
+    if(i<list.length){
+      const p=list[i];
+      d.outer.style.opacity="1";
+      d.outer.setAttribute("transform",`translate(${p.x},${p.y})`);
+      d.outer.dataset.line=p.line||"role";
+      d.t.textContent=p.label||"";
+      d.outer.classList.remove("hot"); d.inner.style.transform="scale(1)";
+      d.role=p.role||null;
+      d.outer.style.cursor=clickable?"pointer":"default";
+      if(clickable){d.outer.setAttribute("tabindex","0");d.outer.setAttribute("role","button");}
+      else{d.outer.removeAttribute("tabindex");d.outer.removeAttribute("role");}
+    }else{
+      d.outer.style.opacity="0"; d.outer.style.cursor="default"; d.role=null;
+      d.outer.classList.remove("hot"); d.inner.style.transform="scale(1)"; d.outer.removeAttribute("tabindex");
+    }
+  }
+}
+const D=(x,y,label,line,role)=>({x,y,label,line,role});
+function setGhosts(arr){gGhost.innerHTML="";arr.forEach(p=>{const c=document.createElementNS(NS,"circle");c.setAttribute("cx",p.x);c.setAttribute("cy",p.y);c.setAttribute("r","11");gGhost.appendChild(c);});}
+function drawDisp(fromArr,toArr){gDisp.innerHTML="";toArr.forEach((p,i)=>{const g=fromArr[i];const dx=p.x-g.x,dy=p.y-g.y;if(dx*dx+dy*dy>30){const l=document.createElementNS(NS,"line");l.setAttribute("x1",g.x);l.setAttribute("y1",g.y);l.setAttribute("x2",p.x);l.setAttribute("y2",p.y);gDisp.appendChild(l);}});}
+function clearMove(){gGhost.innerHTML="";gDisp.innerHTML="";}
+
+function drawAnno(spec){
+  gAnno.innerHTML="";
+  if(!spec) return;
+  if(spec.ring){
+    const s=spec.ring; let el;
+    if(s[0]==="circle"){el=document.createElementNS(NS,"circle");el.setAttribute("cx",s[1]);el.setAttribute("cy",s[2]);el.setAttribute("r",s[3]);}
+    else{el=document.createElementNS(NS,"ellipse");el.setAttribute("cx",s[1]);el.setAttribute("cy",s[2]);el.setAttribute("rx",s[3]);el.setAttribute("ry",s[4]);}
+    el.setAttribute("fill","none");el.setAttribute("stroke","var(--mark)");el.setAttribute("stroke-width","1.2");el.setAttribute("stroke-dasharray","4 4");el.setAttribute("opacity",".9");
+    gAnno.appendChild(el);
+  }
+  (spec.lines||[]).forEach(a=>{
+    const ln=document.createElementNS(NS,"line");
+    ln.setAttribute("x1",a[0]);ln.setAttribute("y1",a[1]);ln.setAttribute("x2",a[2]);ln.setAttribute("y2",a[3]);
+    ln.setAttribute("stroke",a[4]||"var(--sage)");ln.setAttribute("stroke-width",a[5]||1.4);ln.setAttribute("stroke-linecap","round");
+    if(a[6])ln.setAttribute("stroke-dasharray",a[6]);
+    gAnno.appendChild(ln);
+  });
+  (spec.arrows||[]).forEach(a=>{
+    const ln=document.createElementNS(NS,"line");
+    ln.setAttribute("x1",a[0]);ln.setAttribute("y1",a[1]);ln.setAttribute("x2",a[2]);ln.setAttribute("y2",a[3]);
+    ln.setAttribute("stroke",a[4]||"var(--mark)");ln.setAttribute("stroke-width",a[5]||2);ln.setAttribute("stroke-linecap","round");ln.setAttribute("marker-end","url(#arw)");
+    if(a[6])ln.setAttribute("stroke-dasharray",a[6]);
+    gAnno.appendChild(ln);
+  });
+  (spec.texts||[]).forEach(a=>{
+    const t=document.createElementNS(NS,"text");
+    t.setAttribute("x",a[0]);t.setAttribute("y",a[1]);t.setAttribute("fill",a[3]||"var(--cool)");
+    t.setAttribute("font-size",a[4]||8);t.setAttribute("font-family","var(--mono)");
+    t.textContent=a[2];gAnno.appendChild(t);
+  });
+  if(spec.ball){
+    const b=document.createElementNS(NS,"circle");
+    b.setAttribute("cx",spec.ball[0]);b.setAttribute("cy",spec.ball[1]);b.setAttribute("r",5);
+    b.setAttribute("fill",spec.ball[2]||"var(--mark)");b.setAttribute("stroke","var(--turf-900)");b.setAttribute("stroke-width","1");
+    gAnno.appendChild(b);
+  }
+}
+
+/* ---------- DATA ---------- */
+const ZONES={
+ wing:{t:"邊路",hi:[[10,10,56,442],[234,10,56,442]],d:"最靠邊線的兩條通道。傳統邊鋒在這裡貼邊過人、傳中,提供進攻寬度,把對方防線橫向拉開。"},
+ half:{t:"半空間 (half-space)",hi:[[66,10,56,442],[178,10,56,442]],d:"中路與邊路之間的精華帶。站這裡能同時威脅往中間傳、往邊路傳、自己起腳三個方向,防守者最難判斷。現代頂級進攻幾乎都圍繞它設計。"},
+ central:{t:"中路",hi:[[122,10,56,442]],d:"球場正中縱帶。離球門最近、最危險,但防守也最密集。"},
+ z14:{t:"Zone 14 · 黃金地帶",hi:[[122,62,56,60]],d:"進攻三區、禁區正前方的中路區塊。助攻與進球轉化率最高,10 號位做球通常就在這。"},
+ att:{t:"進攻三區",hi:[[10,10,280,147]],d:"最靠對方球門的三分之一。心態是冒險、製造機會。"},
+ mid:{t:"中場三區",hi:[[10,157,280,147]],d:"中間的爭奪帶,兩隊轉換與拉鋸最激烈。"},
+ def:{t:"防守三區",hi:[[10,304,280,148]],d:"最靠自家球門的三分之一。心態是求穩、別失誤。"}
+};
+const ROLE_LAYOUT=[
+ D(150,432,"GK","role","gk"),D(112,356,"CB","role","cb"),D(188,356,"CB","role","cb"),D(50,348,"LB","role","fb"),D(250,348,"RB","role","fb"),
+ D(150,300,"CDM","role","cdm"),D(108,250,"CM","role","cm"),D(150,200,"AM","role","am"),D(52,150,"LW","role","w"),D(248,150,"RW","role","w"),D(150,118,"ST","role","st")
+];
+const ROLES={
+ gk:{n:"門將 (GK)",task:"最後一道防線,撲救與指揮防線;現代還是進攻的第一發起點,要會用腳出球、敢出禁區當清道夫門將。",tension:"出擊激進 vs 守線安全。",q:"反應、選位、腳下傳球、膽識。"},
+ cb:{n:"中後衛 (CB)",task:"守中路、贏對抗、制空、組織防線。分硬解型(上搶清空)與會傳球型(從後場乾淨出球)。",tension:"上搶贏球 vs 守住防線別被打穿。",q:"對抗、制空、選位、傳球。"},
+ fb:{n:"邊後衛 / 翼衛 (FB/WB)",task:"守邊路 + 進攻時提供寬度與套邊。翼衛更極端:一人包辦整條邊路上上下下。任務膨脹最劇烈的位置。",tension:"壓上進攻 vs 身後的空檔。",q:"體能、速度、傳中、攻守判斷。"},
+ cdm:{n:"後腰 (CDM)",task:"保護中衛身前空間、攔截、回收再分配。分破壞者(搶球)與拖後組織者(掌控節奏)。紀律要求最高。",tension:"關鍵是不能被引出位置——在危險發生前先站好。",q:"閱讀、攔截、傳球、位置感。"},
+ cm:{n:"中前衛 / 8 號 (CM)",task:"連接守與攻、覆蓋巨大範圍,既回防逼搶又插上進禁區。球隊引擎,要求最完整。",tension:"同時為攻守兩個時刻負責,吃肺活量。",q:"跑動、攻防全能、後排得分。"},
+ am:{n:"前腰 / 10 號 (AM)",task:"在防線之間與 Zone 14 找球、做最後一傳、拆解密集防守。球隊的解鎖鑰匙。",tension:"創造自由 vs 防守義務。",q:"視野、最後一傳、小空間處理。"},
+ w:{n:"邊鋒 / 內鋒 (W)",task:"提供寬度、打一對一。傳統邊鋒貼邊傳中;反足內鋒切進中路用強腳起腳或做球。",tension:"拉開寬度 vs 內收參與;還得回防。",q:"速度、盤帶、一對一、終結。"},
+ st:{n:"中鋒 (ST)",task:"進球 + 領銜鋒線。分搶點型、支點型(背身做球)、偽九號、壓迫型。",tension:"高掛威脅 vs 回撤串聯。",q:"終結、跑位、背身、爭頂。"}
+};
+const FORMS={
+ "4-4-2":{
+  paper:[D(150,432,"GK","gk"),D(55,350,"LB","df"),D(112,352,"CB","df"),D(188,352,"CB","df"),D(245,350,"RB","df"),D(55,242,"LM","mf"),D(112,244,"CM","mf"),D(188,244,"CM","mf"),D(245,242,"RM","mf"),D(118,120,"ST","fw"),D(182,120,"ST","fw")],
+  poss:[D(150,438,"GK","gk"),D(44,250,"LB","df"),D(118,356,"CB","df"),D(182,356,"CB","df"),D(256,250,"RB","df"),D(50,150,"LM","mf"),D(118,240,"CM","mf"),D(182,240,"CM","mf"),D(250,150,"RM","mf"),D(120,100,"ST","fw"),D(180,100,"ST","fw")],
+  def:[D(150,430,"GK","gk"),D(66,358,"LB","df"),D(112,360,"CB","df"),D(188,360,"CB","df"),D(234,358,"RB","df"),D(78,272,"LM","mf"),D(120,274,"CM","mf"),D(180,274,"CM","mf"),D(222,272,"RM","mf"),D(130,200,"ST","fw"),D(170,200,"ST","fw")],
+  dp:"足球的母語。兩條平整的四人線,結構簡單、攻守清楚。",
+  dpo:"持球:兩名邊後衛壓上邊路、兩翼前提,變成前場更寬更多人的攻擊形狀。",
+  dde:"無球:兩條四人線退深、收窄,前鋒回收——4-4-2 是很穩定的防守形狀,變化不大。"},
+ "4-3-3":{
+  paper:[D(150,432,"GK","gk"),D(52,350,"LB","df"),D(108,356,"CB","df"),D(192,356,"CB","df"),D(248,350,"RB","df"),D(150,292,"DM","mf"),D(105,236,"CM","mf"),D(195,236,"CM","mf"),D(50,140,"LW","fw"),D(150,116,"CF","fw"),D(250,140,"RW","fw")],
+  poss:[D(150,438,"GK","gk"),D(44,182,"LB","df"),D(120,352,"CB","df"),D(180,352,"CB","df"),D(256,182,"RB","df"),D(150,300,"DM","mf"),D(106,212,"CM","mf"),D(194,212,"CM","mf"),D(96,116,"LW","fw"),D(150,92,"CF","fw"),D(204,116,"RW","fw")],
+  def:[D(150,430,"GK","gk"),D(60,360,"LB","df"),D(110,362,"CB","df"),D(190,362,"CB","df"),D(240,360,"RB","df"),D(150,286,"DM","mf"),D(110,288,"CM","mf"),D(190,288,"CM","mf"),D(64,290,"LW","fw"),D(150,185,"CF","fw"),D(236,290,"RW","fw")],
+  dp:"三中場常排三角形,兩名邊鋒撐開寬度。控球流的標準骨架。",
+  dpo:"持球 → 約 2-3-5:兩名邊後衛飛上邊路、兩翼內收進半空間,五人壓在對方防線上。看那兩條最長的軌跡。",
+  dde:"無球 → 約 4-5-1:兩翼大幅回收,和三中場排成緊湊的中場五人線,只留中鋒當反擊出球點。同名陣型,形狀全變。"},
+ "4-2-3-1":{
+  paper:[D(150,432,"GK","gk"),D(52,350,"LB","df"),D(108,356,"CB","df"),D(192,356,"CB","df"),D(248,350,"RB","df"),D(116,284,"DM","mf"),D(184,284,"DM","mf"),D(56,196,"LW","mf"),D(150,182,"AM","mf"),D(244,196,"RW","mf"),D(150,110,"ST","fw")],
+  poss:[D(150,438,"GK","gk"),D(44,210,"LB","df"),D(118,356,"CB","df"),D(182,356,"CB","df"),D(256,210,"RB","df"),D(118,300,"DM","mf"),D(182,300,"DM","mf"),D(70,140,"LW","mf"),D(150,150,"AM","mf"),D(230,140,"RW","mf"),D(150,96,"ST","fw")],
+  def:[D(150,430,"GK","gk"),D(60,358,"LB","df"),D(110,360,"CB","df"),D(190,360,"CB","df"),D(240,358,"RB","df"),D(120,288,"DM","mf"),D(180,288,"DM","mf"),D(72,288,"LW","mf"),D(150,236,"AM","mf"),D(228,288,"RW","mf"),D(150,180,"ST","fw")],
+  dp:"雙後腰加強平衡與出球,一個前腰在 Zone 14 串聯。彈性大的萬用陣型。",
+  dpo:"持球:邊後衛壓上、前腰與兩翼前提,雙後腰留守——前場推成五人。",
+  dde:"無球 → 約 4-4-1-1:兩翼退回排成中場四人線,前腰退到中鋒身後,變得緊湊。"},
+ "3-5-2":{
+  paper:[D(150,432,"GK","gk"),D(96,358,"CB","df"),D(150,362,"CB","df"),D(204,358,"CB","df"),D(40,258,"LWB","mf"),D(104,262,"CM","mf"),D(150,228,"CM","mf"),D(196,262,"CM","mf"),D(260,258,"RWB","mf"),D(118,122,"ST","fw"),D(182,122,"ST","fw")],
+  poss:[D(150,438,"GK","gk"),D(108,360,"CB","df"),D(150,366,"CB","df"),D(192,360,"CB","df"),D(36,150,"LWB","mf"),D(112,238,"CM","mf"),D(150,300,"CM","mf"),D(188,238,"CM","mf"),D(264,150,"RWB","mf"),D(120,100,"ST","fw"),D(180,100,"ST","fw")],
+  def:[D(150,432,"GK","gk"),D(100,364,"CB","df"),D(150,366,"CB","df"),D(200,364,"CB","df"),D(56,360,"LWB","df"),D(110,288,"CM","mf"),D(150,278,"CM","mf"),D(190,288,"CM","mf"),D(244,360,"RWB","df"),D(128,200,"ST","fw"),D(172,200,"ST","fw")],
+  dp:"三中衛 + 兩翼衛包辦整條邊路、中路厚實。核心矛盾全在翼衛的體能。",
+  dpo:"持球:兩名翼衛(LWB/RWB)飛到最高當邊鋒,前場壓成五人——翼衛是跑最遠的人。",
+  dde:"無球 → 5-3-2:兩名翼衛退回排成五後衛,把禁區前塞滿。這是 3-5-2 ⇄ 5-3-2 的經典變形。"}
+};
+const M4={
+ att:{ph:"我方持球",t:"進攻組織",q:"如何安全推進?",
+  sit:"球在我方(橘)腳下,對手(藍)在前方擺好防線等著。",
+  goal:"把球乾淨地往前推進,找出能穿透對手的縫。",
+  how:"中衛拉開、後腰下來接應,一層層短傳;用跑動把對手引出來再從空檔穿過(橘箭頭)。",
+  dots:[D(150,432,"GK","atk"),D(55,360,"","atk"),D(110,366,"","atk"),D(190,366,"","atk"),D(245,360,"","atk"),D(150,300,"","atk"),D(130,250,"","def"),D(170,250,"","def"),D(95,205,"","def"),D(205,205,"","def")],
+  anno:{ball:[110,366,"var(--chalk)"],arrows:[[150,296,150,232],[112,360,72,302],[188,360,228,302]]}},
+ def:{ph:"對方持球",t:"防守組織",q:"如何封鎖空間?",
+  sit:"球在對手(藍)腳下,他們正往我方球門推進。",
+  goal:"壓縮空間、封住直塞路線,逼對手往低威脅的邊路或後場傳。",
+  how:"整隊(橘)向球側橫移、保持緊湊,前後線距離別被拉開(橘箭頭)。",
+  dots:[D(150,432,"GK","atk"),D(70,360,"","atk"),D(115,362,"","atk"),D(185,362,"","atk"),D(240,360,"","atk"),D(110,288,"","atk"),D(190,288,"","atk"),D(150,150,"","def"),D(90,182,"","def"),D(210,182,"","def"),D(150,110,"","def")],
+  anno:{ball:[150,150,"var(--chalk)"],arrows:[[112,288,146,288],[188,288,154,288]]}},
+ dtr:{ph:"剛丟球",t:"防守轉換",q:"反搶,還是退守?",
+  sit:"我方(橘)剛丟球,對手(藍)還沒站好——最脆弱的幾秒。",
+  goal:"要嘛立刻搶回、要嘛安全退防,不能猶豫。",
+  how:"反搶:就近多人撲向剛失球的對手(橘箭頭),趁亂奪回;或快速退回重整防線。",
+  dots:[D(150,432,"GK","atk"),D(110,205,"","atk"),D(186,212,"","atk"),D(118,262,"","atk"),D(186,262,"","atk"),D(150,231,"","def"),D(150,175,"","def")],
+  anno:{ball:[150,231,"var(--chalk)"],arrows:[[114,210,143,224],[184,213,158,224],[122,258,146,240],[182,258,158,240]]}},
+ atr:{ph:"剛搶到球",t:"進攻轉換",q:"快攻,還是控球?",
+  sit:"我方(橘)剛搶到球,對手(藍)大舉壓上、身後一片空檔。",
+  goal:"在對手回防之前,把握這幾秒的空間。",
+  how:"快攻:最少傳遞、最快速度直插身後空檔(橘箭頭);或先穩住球權慢慢組織。",
+  dots:[D(150,432,"GK","atk"),D(130,350,"","atk"),D(95,372,"","atk"),D(205,372,"","atk"),D(172,140,"","atk"),D(110,180,"","def"),D(180,180,"","def"),D(150,120,"","def")],
+  anno:{ball:[130,350,"var(--chalk)"],arrows:[[132,344,168,160,"var(--mark)",2.4]]}}
+};
+const TRANS={
+ dtr:{ph:"剛丟球(防守轉換)",t:"防守轉換:丟球後的幾秒",lead:"丟球的瞬間,對手陣型其實也還沒站好——這幾秒的選擇常常決定一次攻防。",
+  frames:[
+   {k:"情境",cap:"我方(橘)在前場丟球,身後只剩少數人;對手(藍)剛拿到球、準備發動。",
+    dots:[D(120,175,"","atk"),D(180,175,"","atk"),D(150,145,"","atk"),D(110,330,"","atk"),D(190,330,"","atk"),D(150,235,"","def"),D(92,268,"","def"),D(150,300,"","def")],
+    ball:[150,235]},
+   {k:"選項A·反搶",cap:"就近的人立刻多打一撲向持球者,趁對手還沒組織好、在原地把球搶回(高位反搶)。",
+    dots:[D(140,212,"","atk"),D(162,212,"","atk"),D(150,200,"","atk"),D(110,330,"","atk"),D(190,330,"","atk"),D(150,235,"","def"),D(92,268,"","def"),D(150,300,"","def")],
+    ball:[150,235],anno:{arrows:[[122,182,148,228,"var(--mark)",2],[178,182,154,228,"var(--mark)",2],[150,170,150,224,"var(--mark)",2]]}},
+   {k:"選項B·退守",cap:"若反搶搶不到,全體立刻快速退回、收成緊湊防線,先不讓對手長驅直入。",
+    dots:[D(120,300,"","atk"),D(180,300,"","atk"),D(150,285,"","atk"),D(110,345,"","atk"),D(190,345,"","atk"),D(150,250,"","def"),D(92,268,"","def"),D(150,300,"","def")],
+    ball:[150,250],anno:{arrows:[[120,182,120,294,"var(--mark)",2],[180,182,180,294,"var(--mark)",2],[150,152,150,280,"var(--mark)",2]]}},
+   {k:"關鍵",cap:"事前留人在球後當「殘餘防守」(圈起來那兩人),是反搶和退守都能成立的前提。",
+    dots:[D(120,250,"","atk"),D(180,250,"","atk"),D(150,220,"","atk"),D(110,335,"","atk"),D(190,335,"","atk"),D(150,262,"","def"),D(150,300,"","def")],
+    ball:[150,262],anno:{ring:["ellipse",150,335,72,28]}}]},
+ atr:{ph:"剛搶到球(進攻轉換)",t:"進攻轉換:由守轉攻的空檔",lead:"剛搶到球時,對手往往大舉壓上、身後一片空檔——這是最容易得分的時刻。",
+  frames:[
+   {k:"情境",cap:"我方(橘)剛斷球,對手(藍)還在進攻位置、回防來不及,身後空檔很大。",
+    dots:[D(130,330,"","atk"),D(95,358,"","atk"),D(205,358,"","atk"),D(150,250,"","atk"),D(160,150,"","atk"),D(110,300,"","def"),D(190,300,"","def"),D(150,278,"","def")],
+    ball:[130,330]},
+   {k:"選項A·快攻",cap:"用最少傳遞、最快速度,一腳直塞身後空檔讓快馬衝刺,趕在對手回防前出手。",
+    dots:[D(130,330,"","atk"),D(95,358,"","atk"),D(205,358,"","atk"),D(150,210,"","atk"),D(160,130,"","atk"),D(110,300,"","def"),D(190,300,"","def"),D(150,290,"","def")],
+    ball:[160,150],anno:{arrows:[[132,326,160,160,"var(--mark)",2.4]]}},
+   {k:"選項B·控球",cap:"若沒有立即的快攻機會,先回傳/橫傳穩住球權、把隊形拉好,再慢慢組織。",
+    dots:[D(130,330,"","atk"),D(95,358,"","atk"),D(205,358,"","atk"),D(150,260,"","atk"),D(160,200,"","atk"),D(110,300,"","def"),D(190,300,"","def"),D(150,278,"","def")],
+    ball:[95,358],anno:{arrows:[[128,332,98,356,"var(--sage)",2]]}},
+   {k:"關鍵",cap:"第一傳的「方向」決定一切:向前直塞=反擊;橫傳/回傳=回到陣地戰。",
+    dots:[D(130,330,"","atk"),D(95,358,"","atk"),D(205,358,"","atk"),D(150,250,"","atk"),D(160,150,"","atk"),D(110,300,"","def"),D(190,300,"","def")],
+    ball:[130,330],anno:{arrows:[[130,324,158,168,"var(--mark)",2.2],[128,332,98,356,"var(--sage)",2]]}}]},
+ att:{ph:"我方持球(進攻組織)",t:"進攻組織:怎麼破解防守區塊",lead:"球在我方腳下、對手擺好區塊時,靠寬度與傳導製造縫,再穿透。",
+  frames:[
+   {k:"情境",cap:"對手(藍)擺好防守區塊、中路塞滿,正面沒有空檔。",
+    dots:[D(150,432,"","atk"),D(110,360,"","atk"),D(190,360,"","atk"),D(150,300,"","atk"),D(60,210,"","atk"),D(240,210,"","atk"),D(150,170,"","atk"),D(110,250,"","def"),D(190,250,"","def"),D(110,205,"","def"),D(190,205,"","def")],
+    ball:[150,300]},
+   {k:"寬度",cap:"先把邊鋒拉到兩側邊路,逼對手橫向拉開、邊緣出現縫。",
+    dots:[D(150,432,"","atk"),D(110,360,"","atk"),D(190,360,"","atk"),D(150,300,"","atk"),D(40,185,"","atk"),D(260,185,"","atk"),D(150,170,"","atk"),D(95,250,"","def"),D(205,250,"","def"),D(100,205,"","def"),D(200,205,"","def")],
+    ball:[110,360],anno:{arrows:[[72,205,44,188,"var(--mark)",2],[228,205,256,188,"var(--mark)",2]]}},
+   {k:"轉移",cap:"左右傳導、把對手重心拉到一側,另一側的半空間就鬆動了。",
+    dots:[D(150,432,"","atk"),D(110,360,"","atk"),D(190,360,"","atk"),D(178,300,"","atk"),D(40,185,"","atk"),D(260,185,"","atk"),D(150,170,"","atk"),D(130,250,"","def"),D(215,248,"","def"),D(135,205,"","def"),D(215,202,"","def")],
+    ball:[240,250],anno:{arrows:[[235,248,72,200,"var(--mark)",2,"6 5"]]}},
+   {k:"滲透",cap:"從鬆動的半空間直塞穿透 → 切入或起腳。(寬度→轉移→滲透)",
+    dots:[D(150,432,"","atk"),D(110,360,"","atk"),D(190,360,"","atk"),D(178,300,"","atk"),D(40,185,"","atk"),D(260,185,"","atk"),D(92,180,"","atk"),D(130,250,"","def"),D(215,248,"","def"),D(150,205,"","def"),D(215,202,"","def")],
+    ball:[92,180],anno:{arrows:[[92,176,118,124,"var(--mark)",2.4]]}}]},
+ def:{ph:"對方持球(防守組織)",t:"防守組織:怎麼守住區塊",lead:"對手持球時,靠緊湊與施壓壓縮空間,把對手逼向低威脅區。",
+  frames:[
+   {k:"情境",cap:"對手(藍)持球向我方推進,我方(橘)退成防守區塊。",
+    dots:[D(150,432,"","atk"),D(70,360,"","atk"),D(115,362,"","atk"),D(185,362,"","atk"),D(240,360,"","atk"),D(110,300,"","atk"),D(190,300,"","atk"),D(150,235,"","def"),D(75,258,"","def"),D(225,258,"","def"),D(150,185,"","def")],
+    ball:[150,235]},
+   {k:"緊湊",cap:"全隊收縮,壓縮線與線之間、邊到邊的空間,不給穿透的縫。",
+    dots:[D(150,432,"","atk"),D(92,360,"","atk"),D(130,362,"","atk"),D(170,362,"","atk"),D(208,360,"","atk"),D(130,300,"","atk"),D(170,300,"","atk"),D(150,235,"","def"),D(75,258,"","def"),D(225,258,"","def"),D(150,185,"","def")],
+    ball:[150,235],anno:{arrows:[[70,360,90,360,"var(--mark)",1.8],[240,360,210,360,"var(--mark)",1.8]]}},
+   {k:"施壓掩護",cap:"球到哪邊,該側球員上前施壓;其餘人收到中間做掩護。",
+    dots:[D(150,432,"","atk"),D(72,356,"","atk"),D(118,360,"","atk"),D(162,360,"","atk"),D(205,358,"","atk"),D(95,262,"","atk"),D(160,300,"","atk"),D(75,258,"","def"),D(150,235,"","def"),D(225,258,"","def"),D(150,185,"","def")],
+    ball:[75,258],anno:{arrows:[[110,300,82,266,"var(--mark)",2]]}},
+   {k:"引導",cap:"把對手逼向邊路/後場(低威脅區),封死中路直塞。(緊湊→施壓掩護→引導)",
+    dots:[D(150,432,"","atk"),D(72,356,"","atk"),D(118,360,"","atk"),D(162,360,"","atk"),D(205,358,"","atk"),D(95,262,"","atk"),D(160,300,"","atk"),D(48,250,"","def"),D(150,235,"","def"),D(225,258,"","def"),D(150,185,"","def")],
+    ball:[48,250],anno:{arrows:[[75,260,50,252,"var(--cool)",1.8]]}}]}
+};
+const MECH={
+ build:{t:"後場出球",lead:"從門將、中衛開始,有計畫地把球控著帶出後場。",
+  frames:[
+   {k:"因",cap:"對手三人高位壓上,正面被塞住、不好出球。",
+    dots:[D(150,432,"GK","atk"),D(115,360,"","atk"),D(185,360,"","atk"),D(150,300,"","atk"),D(150,326,"","def"),D(105,332,"","def"),D(195,332,"","def"),D(150,205,"","atk")],
+    ball:[150,422]},
+   {k:"法",cap:"中衛拉開、後腰下沉 → 後場多出一個自由人,壓迫被拉散。",
+    dots:[D(150,432,"GK","atk"),D(70,358,"","atk"),D(230,358,"","atk"),D(150,345,"","atk"),D(150,326,"","def"),D(105,332,"","def"),D(195,332,"","def"),D(150,205,"","atk")],
+    ball:[70,358],anno:{ring:["ellipse",150,350,95,30]}},
+   {k:"果",cap:"從壓迫身後把球乾淨送出,順利推進到中場。",
+    dots:[D(150,432,"GK","atk"),D(70,358,"","atk"),D(230,358,"","atk"),D(150,345,"","atk"),D(150,326,"","def"),D(105,332,"","def"),D(195,332,"","def"),D(150,205,"","atk")],
+    ball:[150,205],anno:{arrows:[[150,338,150,216,"var(--mark)",2.2]]}}]},
+ line:{t:"防線高度與越位",lead:"整條後防線一起決定守多高;同步上提就能設下越位陷阱。",
+  frames:[
+   {k:"因",cap:"對手前鋒(橘)貼在我方防線前,準備插到防線身後接直塞。",
+    dots:[D(55,300,"","def"),D(110,300,"","def"),D(190,300,"","def"),D(245,300,"","def"),D(150,285,"","atk"),D(150,180,"","atk")],
+    ball:[150,180],anno:{lines:[[14,300,286,300,"var(--cool)",1.4,"5 4"]],texts:[[250,294,"越位線","var(--cool)"]]}},
+   {k:"法",cap:"球要傳出的瞬間,我方四名後衛「一起」往前提。",
+    dots:[D(55,255,"","def"),D(110,255,"","def"),D(190,255,"","def"),D(245,255,"","def"),D(150,320,"","atk"),D(150,180,"","atk")],
+    ball:[150,330],anno:{lines:[[14,255,286,255,"var(--cool)",1.4,"5 4"]],texts:[[250,249,"越位線","var(--cool)"]]}},
+   {k:"果",cap:"前鋒被留在越位線外 → 球傳到也沒用,被吹越位。",
+    dots:[D(55,255,"","def"),D(110,255,"","def"),D(190,255,"","def"),D(245,255,"","def"),D(150,320,"","atk"),D(150,180,"","atk")],
+    ball:[150,330],anno:{lines:[[14,255,286,255,"var(--mark)",1.6,"5 4"]],texts:[[120,335,"越位!","var(--mark)",9]]}}]},
+ mark:{t:"盯防方式",lead:"盯人=跟著「人」跑;區域=守住「區域」不跟人。這裡示範盯人的因果。",
+  frames:[
+   {k:"因",cap:"盯人:每名後衛(藍)咬住一名對手(橘),連線就是盯防關係。",
+    dots:[D(150,250,"","atk"),D(150,288,"","def"),D(90,295,"","def"),D(210,295,"","def"),D(225,235,"","atk")],
+    anno:{lines:[[150,250,150,284,"var(--sage)",1.3]]}},
+   {k:"法",cap:"對手往邊路移動,盯防者被「帶」著一起跟出去。",
+    dots:[D(60,245,"","atk"),D(72,278,"","def"),D(90,295,"","def"),D(210,295,"","def"),D(225,235,"","atk")],
+    anno:{lines:[[60,245,72,274,"var(--sage)",1.3]]}},
+   {k:"果",cap:"中路空檔露出 → 另一名對手插進來,這就是盯人的代價。",
+    dots:[D(60,245,"","atk"),D(72,278,"","def"),D(90,295,"","def"),D(210,295,"","def"),D(150,278,"","atk")],
+    anno:{lines:[[60,245,72,274,"var(--sage)",1.3]],arrows:[[222,232,154,272,"var(--mark)",2]]}}]},
+ set:{t:"定位球",lead:"角球、自由球等死球機會——能停下來從容設計,占進球比例很高。",
+  frames:[
+   {k:"因",cap:"角球開出前,搶點球員(橘)在禁區內拉開跑位。",
+    dots:[D(120,95,"","atk"),D(195,85,"","atk"),D(150,125,"","atk"),D(110,90,"","def"),D(180,78,"","def"),D(150,112,"","def")],
+    ball:[14,16]},
+   {k:"法",cap:"球傳中到禁區搶點區,球員同時啟動搶第一點。",
+    dots:[D(138,60,"","atk"),D(172,66,"","atk"),D(150,125,"","atk"),D(110,90,"","def"),D(180,78,"","def"),D(150,112,"","def")],
+    ball:[150,68]},
+   {k:"果",cap:"搶到第一點、頭槌攻門——強弱隊都能把握的得分機會。",
+    dots:[D(150,58,"","atk"),D(172,66,"","atk"),D(150,125,"","atk"),D(110,90,"","def"),D(180,78,"","def"),D(150,112,"","def")],
+    ball:[150,58],anno:{arrows:[[150,56,150,16,"var(--mark)",2.2]]}}]},
+ third:{t:"第三人跑動",lead:"用一組短傳,讓「第三個人」接到球穿過防線。",
+  frames:[
+   {k:"因",cap:"持球者(橘)被對手(藍)貼死,直接往前傳不出去。",
+    dots:[D(100,300,"","atk"),D(100,272,"","def"),D(175,300,"","atk"),D(210,210,"","atk")],
+    ball:[100,300]},
+   {k:"法",cap:"先傳給第二人做牆,第三人同時往身後空檔啟動。",
+    dots:[D(100,300,"","atk"),D(100,272,"","def"),D(175,300,"","atk"),D(168,168,"","atk")],
+    ball:[175,300],anno:{arrows:[[205,212,170,176,"var(--mark)",2]]}},
+   {k:"果",cap:"第二人一碰就轉給跑動者 → 一組傳遞直接穿過一條防線。",
+    dots:[D(100,300,"","atk"),D(100,272,"","def"),D(175,300,"","atk"),D(168,168,"","atk")],
+    ball:[168,168],anno:{arrows:[[176,296,168,176,"var(--mark)",2.2]]}}]},
+ wing:{t:"邊路套疊與傳中",lead:"邊路做出二打一,再把球送進禁區。",
+  frames:[
+   {k:"因",cap:"邊鋒(橘)持球,被對方邊後衛(藍)在邊路一對一卡住。",
+    dots:[D(250,250,"","atk"),D(250,288,"","def"),D(150,330,"","atk"),D(150,95,"","atk")],
+    ball:[250,250]},
+   {k:"法",cap:"邊後衛從外側套上,做出 2 打 1、拉開傳中角度。",
+    dots:[D(248,210,"","atk"),D(250,288,"","def"),D(268,170,"","atk"),D(150,95,"","atk")],
+    ball:[248,210],anno:{arrows:[[250,318,268,180,"var(--mark)",2,"6 5"]]}},
+   {k:"果",cap:"從邊路傳中,前鋒在禁區搶點攻門。",
+    dots:[D(248,210,"","atk"),D(250,288,"","def"),D(268,170,"","atk"),D(150,95,"","atk")],
+    ball:[150,95],anno:{arrows:[[262,172,156,98,"var(--mark)",2.2]]}}]},
+ press:{t:"高位壓迫陷阱",lead:"把對手的球「趕」向邊路死角,再多人包夾奪回。",
+  frames:[
+   {k:"因",cap:"對手(橘)在後場開始傳導,我方(藍)準備上搶。",
+    dots:[D(90,110,"","atk"),D(150,100,"","atk"),D(210,110,"","atk"),D(150,165,"","def"),D(95,170,"","def"),D(205,170,"","def")],
+    ball:[90,110]},
+   {k:"法",cap:"切斷回傳路線,把球趕向邊路;周圍同步包夾。",
+    dots:[D(50,140,"","atk"),D(150,100,"","atk"),D(210,110,"","atk"),D(95,150,"","def"),D(60,180,"","def"),D(120,165,"","def")],
+    ball:[50,140],anno:{arrows:[[150,160,110,150,"var(--cool)",1.8],[205,168,135,160,"var(--cool)",1.8]]}},
+   {k:"果",cap:"在邊線角落多打少,奪回球或逼出倉促長傳。",
+    dots:[D(50,140,"","atk"),D(150,100,"","atk"),D(210,110,"","atk"),D(70,118,"","def"),D(78,165,"","def"),D(40,160,"","def")],
+    ball:[50,140],anno:{ring:["ellipse",56,142,40,42]}}]},
+ setdef:{t:"定位球防守",lead:"對手角球時,要在門前危險點選擇怎麼守。",
+  frames:[
+   {k:"因",cap:"對手(橘)獲得角球,搶點球員湧進禁區。",
+    dots:[D(120,95,"","atk"),D(190,85,"","atk"),D(150,120,"","atk"),D(110,90,"","def"),D(175,78,"","def"),D(150,112,"","def")],
+    ball:[14,16]},
+   {k:"法",cap:"我方選盯人或區域,卡住第一落點與門前要區。",
+    dots:[D(120,95,"","atk"),D(190,85,"","atk"),D(150,120,"","atk"),D(118,92,"","def"),D(182,80,"","def"),D(150,70,"","def")],
+    ball:[150,70]},
+   {k:"果",cap:"後衛搶到第一點、頭槌往外解圍。",
+    dots:[D(120,95,"","atk"),D(190,85,"","atk"),D(150,120,"","atk"),D(118,92,"","def"),D(182,80,"","def"),D(150,66,"","def")],
+    ball:[150,66],anno:{arrows:[[150,68,235,150,"var(--cool)",2.2]]}}]}
+};
+const SUP={
+ num:{t:"數量優勢",lead:"在關鍵區域,讓我方人數比對手多。",
+  frames:[
+   {k:"想要",cap:"想在這一區多一人,讓出球從容、不被斷。但現在是 2 打 2,很緊。",
+    dots:[D(70,360,"","atk"),D(95,325,"","atk"),D(140,352,"","def"),D(150,398,"","def")],
+    ball:[70,360]},
+   {k:"製造",cap:"把人集中到同一側,讓後腰下沉 → 做出 3 打 2,壓迫被拉散。",
+    dots:[D(70,360,"","atk"),D(95,325,"","atk"),D(118,392,"","atk"),D(140,352,"","def"),D(150,398,"","def")],
+    ball:[70,360],anno:{ring:["ellipse",92,360,55,52]}},
+   {k:"帶來",cap:"輕鬆突破這一區後,一腳轉移到對面被忽略的空檔。",
+    dots:[D(70,360,"","atk"),D(95,325,"","atk"),D(118,392,"","atk"),D(140,352,"","def"),D(150,398,"","def"),D(248,260,"","atk")],
+    ball:[248,260],anno:{arrows:[[95,330,242,262,"var(--mark)",2.2,"6 5"]]}}]},
+ pos:{t:"位置優勢",lead:"人數不一定多,但站在對手難防的位置。",
+  frames:[
+   {k:"想要",cap:"想要有人站在對手「兩條防線之間」——那裡沒人盯得到。",
+    dots:[D(95,250,"","def"),D(205,250,"","def"),D(95,165,"","def"),D(205,165,"","def"),D(150,330,"","atk")],
+    ball:[150,330]},
+   {k:"製造",cap:"一名球員站進半空間、兩條線中間,側身準備接球。",
+    dots:[D(95,250,"","def"),D(205,250,"","def"),D(95,165,"","def"),D(205,165,"","def"),D(150,330,"","atk"),D(150,208,"","atk")],
+    ball:[150,330],anno:{ring:["circle",150,208,22]}},
+   {k:"帶來",cap:"球傳到他腳下,一轉身就面對球門 → 直接撕裂防線。",
+    dots:[D(95,250,"","def"),D(205,250,"","def"),D(95,165,"","def"),D(205,165,"","def"),D(150,330,"","atk"),D(150,208,"","atk")],
+    ball:[150,208],anno:{arrows:[[150,200,150,140,"var(--mark)",2.2]]}}]},
+ qual:{t:"質量優勢",lead:"用我方最強的人,對上對方最弱的人。",
+  frames:[
+   {k:"想要",cap:"想製造一個「我最強 vs 你最弱」的單挑,用個人能力解決。",
+    dots:[D(250,240,"","atk"),D(248,278,"","def"),D(150,300,"","atk"),D(110,260,"","atk")],
+    ball:[150,300]},
+   {k:"製造",cap:"把球轉到那一側、清空周圍隊友,刻意留出一對一空間。",
+    dots:[D(250,240,"","atk"),D(248,278,"","def"),D(150,330,"","atk"),D(95,300,"","atk")],
+    ball:[250,240],anno:{ring:["ellipse",249,258,32,46]}},
+   {k:"帶來",cap:"靠盤帶過掉對手,殺進禁區傳中或內切射門。",
+    dots:[D(252,150,"","atk"),D(248,278,"","def"),D(150,330,"","atk"),D(95,300,"","atk")],
+    ball:[252,150],anno:{arrows:[[250,234,252,156,"var(--mark)",2.2]]}}]}
+};
+const STYLES={
+ poss:{t:"控球 / 位置足球",d:"球在我腳下,對方就無法進攻。整隊壓上、佔滿各條通道,用短傳換位製造優勢,耐心穿透。代表:瓜迪奧拉。風險是控而不射、被反擊打死。",
+  dots:[D(150,420,"","gk"),D(95,330,"","df"),D(150,335,"","df"),D(205,330,"","df"),D(110,262,"","mf"),D(190,262,"","mf"),D(46,150,"","fw"),D(105,136,"","fw"),D(150,120,"","fw"),D(195,136,"","fw"),D(254,150,"","fw")],
+  anno:{arrows:[[112,256,138,200],[188,256,162,200]]}},
+ press:{t:"高位逼搶 / 反搶",d:"重點在丟球後的五秒:就地群起搶回(反搶),因為對方此刻最亂。整隊壓得很高、很緊湊。代表:克洛普。極度吃體能。",
+  dots:[D(150,300,"","gk"),D(70,205,"","df"),D(120,205,"","df"),D(180,205,"","df"),D(230,205,"","df"),D(70,142,"","mf"),D(120,142,"","mf"),D(180,142,"","mf"),D(230,142,"","mf"),D(125,90,"","fw"),D(175,90,"","fw")],
+  anno:{ball:[150,72,"var(--cool)"],arrows:[[122,88,150,78],[178,88,152,78],[150,132,150,90]]}},
+ counter:{t:"防守反擊",d:"主動讓出球權、壓低收緊,等對方壓上後留下的空檔,搶到球用最少傳遞、最快速度直插。代表:穆里尼奧式。吃前場速度。",
+  dots:[D(150,432,"","gk"),D(50,398,"","df"),D(100,401,"","df"),D(150,403,"","df"),D(200,401,"","df"),D(250,398,"","df"),D(78,330,"","mf"),D(122,332,"","mf"),D(178,332,"","mf"),D(222,330,"","mf"),D(150,200,"","fw")],
+  anno:{ball:[150,360,"var(--mark)"],arrows:[[150,352,150,165,"var(--mark)",2.4]]}},
+ low:{t:"龜縮防守 / 擺大巴",d:"十人退到禁區前,用密集站位把空間壓到最小,賭對方久攻不下、靠定位球或零星反擊偷分。義式 catenaccio 的後裔。",
+  dots:[D(150,432,"","gk"),D(48,406,"","df"),D(98,408,"","df"),D(150,410,"","df"),D(202,408,"","df"),D(252,406,"","df"),D(72,356,"","mf"),D(118,358,"","mf"),D(182,358,"","mf"),D(228,356,"","mf"),D(150,255,"","fw")],
+  anno:{}},
+ direct:{t:"直接打法 / 長傳衝吊",d:"不在後場磨控球,搶到就盡快往前送(長傳找高中鋒、邊路傳中),用身體與二點球取分。英式傳統打法。",
+  dots:[D(150,432,"","gk"),D(60,358,"","df"),D(115,360,"","df"),D(185,360,"","df"),D(240,358,"","df"),D(60,276,"","mf"),D(115,278,"","mf"),D(185,278,"","mf"),D(240,276,"","mf"),D(120,150,"","fw"),D(180,150,"","fw")],
+  anno:{ball:[150,418,"var(--mark)"],arrows:[[150,410,150,168,"var(--mark)",2.4,"6 5"]]}}
+};
+const STRUCT=[[150,432],[55,352],[112,354],[188,354],[245,352],[80,250],[150,248],[220,250],[70,140],[150,128],[230,140]];
+const STYLE_LOOP={
+ poss:[{ball:[110,262]},{ball:[190,262]},{ball:[150,205]}],
+ press:[{move:[[9,125,90],[10,175,90]],ball:[150,72],bc:"var(--cool)"},{move:[[9,140,82],[10,160,82]],ball:[150,72],bc:"var(--cool)",arrows:[[125,90,148,76],[175,90,152,76],[150,130,150,86]]}],
+ counter:[{ball:[150,360],arrows:[]},{ball:[150,175],arrows:[[150,352,150,180,"var(--mark)",2.4]]}],
+ low:[{ball:[80,205],bc:"var(--cool)",arrows:[]},{ball:[220,205],bc:"var(--cool)",arrows:[]},{ball:[150,196],bc:"var(--cool)",arrows:[]}],
+ direct:[{ball:[150,418],arrows:[]},{ball:[150,160],arrows:[[150,410,150,165,"var(--mark)",2.4,"6 5"]]}]
+};
+function applyStyleFrame(key,f){
+  if(f.move)f.move.forEach(a=>{const d=pool[a[0]];if(d)d.outer.setAttribute("transform",`translate(${a[1]},${a[2]})`);});
+  if(f.ball){ball.setAttribute("opacity","1");ball.setAttribute("fill",f.bc||"var(--mark)");ball.setAttribute("cx",f.ball[0]);ball.setAttribute("cy",f.ball[1]);}else{ball.setAttribute("opacity","0");}
+  drawAnno({arrows:f.arrows!==undefined?f.arrows:((STYLES[key].anno&&STYLES[key].anno.arrows)||[])});
+}
+function startStyleLoop(key){
+  stopSeq();
+  const L=STYLE_LOOP[key];
+  if(!L){drawAnno(STYLES[key].anno||{});return;}
+  applyStyleFrame(key,L[0]);
+  if(!reduce){let i=0;seqTimer=setInterval(()=>{i=(i+1)%L.length;applyStyleFrame(key,L[i]);},1400);}
+}
+const RELATE=[[150,432],[105,360],[175,358],[70,300],[100,278],[60,250],[95,252],[78,230],[118,262],[88,318],[235,150]];
+const SB=[185,290],RB=[86,272];
+
+/* ---------- controller ---------- */
+const state={mode:"geo"};
+const tabsEl=document.getElementById("tabs"), subEl=document.getElementById("sub"), subTitle=document.getElementById("subTitle"), panelEl=document.getElementById("panel");
+const coachEl=document.getElementById("coach"), stationProgressEl=document.getElementById("stationProgress"), prevStationBtn=document.getElementById("prevStation"), nextStationBtn=document.getElementById("nextStation");
+const hdProgress=document.getElementById("hdProgress");
+const introBlock=document.getElementById("introBlock"), introToggle=document.getElementById("introToggle");
+let introCollapsed=false;
+function collapseIntro(){
+  introCollapsed=true;
+  introBlock.classList.add("collapsed");
+  introToggle.textContent="展開";
+}
+function expandIntro(){
+  introCollapsed=false;
+  introBlock.classList.remove("collapsed");
+  introToggle.textContent="收合";
+}
+introToggle.addEventListener("click",()=>{ introCollapsed?expandIntro():collapseIntro(); });
+const TABS=[["geo","球場地理"],["role","球員位置"],["form","陣型"],["moment","攻守時刻"],["mech","運作機制"],["sup","製造優勢"],["style","戰術風格"],["philo","組織哲學"]];
+let tabBtns=[], firstInteraction=true;
+TABS.forEach(([k,label],i)=>{const b=document.createElement("button");b.innerHTML=`<span class="no">0${i+1}</span>${label}`;b.dataset.m=k;b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>setMode(k));tabsEl.appendChild(b);tabBtns.push(b);});
+prevStationBtn.addEventListener("click",()=>moveStation(-1));
+nextStationBtn.addEventListener("click",()=>moveStation(1));
+
+function setPanel(pe,title,body){panelEl.innerHTML=`<div class="pe">${pe}</div><h3>${title}</h3>${body}`;}
+function metaBlocks(pairs){return pairs.map(([k,v])=>`<div class="meta"><div class="k">${k}</div><p>${v}</p></div>`).join("");}
+function cue(k,v){return `<div class="meta"><div class="k">${k}</div><p>${v}</p></div>`;}
+const LG_TEAM='';
+const LG_AD='';
+function rowButtons(items,onSel){
+  const r=document.createElement("div"); r.className="row"; const bs=[];
+  items.forEach(it=>{const b=document.createElement("button");b.textContent=it.label;b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>{bs.forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");onSel(it.key);});r.appendChild(b);bs.push(b);});
+  return {r,bs};
+}
+function setMode(m){
+  state.mode=m;
+  stopSeq();
+  const idx=TABS.findIndex(t=>t[0]===m);
+  stationProgressEl.textContent=`第 ${String(idx+1).padStart(2,"0")} / 08 站 · ${TABS[idx][1]}`;
+  if(hdProgress) hdProgress.style.width=`${((idx+1)/TABS.length)*100}%`;
+  prevStationBtn.disabled=idx===0; nextStationBtn.disabled=idx===TABS.length-1;
+  prevStationBtn.style.opacity=idx===0?".35":"1"; nextStationBtn.style.opacity=idx===TABS.length-1?".35":"1";
+  tabBtns.forEach((b,i)=>{
+    b.setAttribute("aria-pressed",b.dataset.m===m);
+    if(b.dataset.m===m&&!reduce){setTimeout(()=>b.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"}),50);}
+  });
+  const C=CONCEPT[m]; document.getElementById("stationConcept").innerHTML=`<span class="cn">${C[0]}</span><span class="cd"> — ${C[1]}</span>`;
+  renderCoach(m);
+  if(firstInteraction&&m!=="geo"){ firstInteraction=false; collapseIntro(); }
+  gZones.setAttribute("opacity",m==="geo"?"1":"0");
+  ball.setAttribute("opacity",m==="philo"?"1":"0");
+  gAnno.innerHTML="";
+  if(m!=="form")clearMove();
+  ({geo:modeGeo,role:modeRole,form:modeForm,moment:modeMoment,mech:modeMech,sup:modeSup,style:modeStyle,philo:modePhilo})[m]();
+}
+function moveStation(dir){
+  const idx=TABS.findIndex(t=>t[0]===state.mode);
+  const next=Math.max(0,Math.min(TABS.length-1,idx+dir));
+  if(next!==idx)setMode(TABS[next][0]);
+}
+const CONCEPT={
+  geo:["球場地理","不同區域,價值不一樣——先學會把球場讀成一張地圖"],
+  role:["球員位置","每個位置在負責什麼任務"],
+  form:["陣型","會變形的骨架,不是固定站位"],
+  moment:["攻守時刻","比賽永遠在「攻、守、兩次轉換」之間循環——先認出現在是哪一刻"],
+  mech:["運作機制","球隊在場上實際怎麼做:出球、防線、盯人、定位球"],
+  sup:["製造優勢","一切戰術的共同目的——所有動作都在製造優勢"],
+  style:["戰術風格","把以上所有選擇,打包成一支球隊的性格"],
+  philo:["組織哲學","用「位置」還是「關係」來組織球隊"]
+};
+const COACH={
+  geo:["小白先看這裡","先不要背名詞。看球場被切成幾條路:中路最危險、邊路最寬、半空間最難守。點不同區域時,問自己:球在這裡,進攻方多了什麼選擇?"],
+  role:["小白先看這裡","不要把位置當職稱表。點一個位置後,先看亮起來的人怎麼跑,再讀它的矛盾:他往前幫進攻時,身後會留下什麼風險?"],
+  form:["小白先看這裡","陣型不是開場排隊照。先切到「紙上」看起點,再切「持球 / 無球」看誰移動最遠;移動最遠的人,通常就是這套打法的關鍵。"],
+  moment:["小白先看這裡","這站是看球的開關。每次畫面變亂時,先問:現在是持球、無球、剛丟球,還是剛搶到球?答出這題,後面的戰術才看得懂。"],
+  mech:["小白先看這裡","把每個機制都當成三拍小故事:因=遇到什麼問題,法=球員怎麼移動解決,果=最後得到什麼空間或機會。"],
+  sup:["小白先看這裡","所有戰術都在製造優勢。看動畫時只問一件事:這次是人比較多、位置比較好,還是單挑能力比較強?"],
+  style:["小白先看這裡","風格不是口號,是重複選擇。看整隊站得高或低、球往前快或慢、丟球後搶或退,你就能看出一支球隊的性格。"],
+  philo:["小白先看這裡","拖動滑桿時看 11 個點:結構型像棋盤,每個人守格子;關係型像一群人靠近球,用默契和短傳連在一起。"]
+};
+function renderCoach(m){
+  if(sessionStorage.getItem("coach_dismissed_"+m)){
+    coachEl.classList.add("hidden"); return;
+  }
+  coachEl.classList.remove("hidden");
+  const c=COACH[m];
+  coachEl.innerHTML=`<div class="k">${c[0]}</div><p>${c[1]}</p><button class="coach-close" aria-label="關閉提示" onclick="dismissCoach('${m}')">✕</button>`;
+}
+function dismissCoach(m){
+  sessionStorage.setItem("coach_dismissed_"+m,"1");
+  coachEl.classList.add("hidden");
+}
+
+function modeGeo(){
+  subTitle.textContent="點選區域(先學詞彙)";
+  place([]); subEl.innerHTML="";
+  const order=[["lg","通道"],["wing","邊路"],["half","半空間"],["central","中路"],["z14","Zone 14"],["lg","縱向三區"],["att","進攻三區"],["mid","中場三區"],["def","防守三區"]];
+  const r=document.createElement("div"); r.className="row"; let bs=[];
+  function sel(key,btn){
+    bs.forEach(b=>b.setAttribute("aria-pressed",b===btn));
+    const z=ZONES[key]; zhi.innerHTML="";
+    z.hi.forEach(h=>{const rect=document.createElementNS(NS,"rect");rect.setAttribute("x",h[0]);rect.setAttribute("y",h[1]);rect.setAttribute("width",h[2]);rect.setAttribute("height",h[3]);rect.setAttribute("fill","rgba(242,181,68,.18)");rect.setAttribute("stroke","var(--mark)");rect.setAttribute("stroke-width","1");zhi.appendChild(rect);});
+    setPanel("第一站 · 球場地理",z.t,`<p>${z.d}</p>${cue("看球時問","球在這一區時,進攻方是在拉開寬度、找中路縫隙,還是準備最後一傳?")}`);
+  }
+  order.forEach(o=>{
+    if(o[0]==="lg"){const s=document.createElement("div");s.className="chip-lg";s.textContent=o[1];r.appendChild(s);return;}
+    const b=document.createElement("button");b.textContent=o[1];b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>sel(o[0],b));r.appendChild(b);bs.push(b);
+  });
+  subEl.appendChild(r); sel("half",bs[1]);
+}
+function selectRole(key){
+  place(ROLE_LAYOUT,{clickable:true});
+  pool.forEach(d=>{const on=d.role===key;d.outer.classList.toggle("hot",on);d.inner.style.transform=on?"scale(1.22)":"scale(1)";});
+  if(roleBtns)roleBtns.forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===key));
+  const rr=ROLES[key];
+  setPanel("第二站 · 球員位置",rr.n,`<p>${rr.task}</p><div class="meta"><div class="k">內在矛盾</div><p>${rr.tension}</p></div><div class="meta"><div class="k">所需特質</div><p>${rr.q}</p></div>${cue("看球時問","他現在如果往前幫進攻,誰要補他留下的空間?如果不往前,球隊少了什麼?")}<p class="meta" style="font-size:.78rem;color:var(--dim)">▸ 亮起來的球員正在循環示範這個位置的招牌跑動</p>`);
+  startRoleRun(key);
+}
+const ROLE_RUN={gk:{dy:-38},cb:{dy:-46},fb:{dy:-148},cdm:{dy:46},cm:{dy:-100},am:{dy:-40},w:{dy:10,dx:60,inward:true},st:{dy:-46}};
+function startRoleRun(key){
+  stopSeq();
+  const run=ROLE_RUN[key]; const dots=pool.filter(d=>d.role===key);
+  if(!run||reduce||!dots.length)return;
+  const bases=dots.map(d=>{const m=/translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(d.outer.getAttribute("transform")||"");return m?[parseFloat(m[1]),parseFloat(m[2])]:[150,250];});
+  let out=false;
+  seqTimer=setInterval(()=>{
+    out=!out;
+    dots.forEach((d,i)=>{
+      const bx=bases[i][0],by=bases[i][1];
+      let nx=bx,ny=by;
+      if(out){let dx=run.dx||0;if(run.inward)dx=bx<150?Math.abs(run.dx):-Math.abs(run.dx);nx=bx+dx;ny=by+(run.dy||0);}
+      d.outer.setAttribute("transform",`translate(${nx},${ny})`);
+    });
+  },1300);
+}
+function selectRole_unused(){}
+let roleBtns=null;
+function modeRole(){
+  subTitle.textContent="點球場上的點,或選按鈕";
+  place(ROLE_LAYOUT,{clickable:true});
+  subEl.innerHTML="";
+  const order=[["gk","門將"],["cb","中後衛"],["fb","邊後衛·翼衛"],["cdm","後腰"],["cm","中前衛"],["am","前腰"],["w","邊鋒·內鋒"],["st","中鋒"]];
+  const r=document.createElement("div");r.className="row";roleBtns=[];
+  order.forEach(o=>{const b=document.createElement("button");b.textContent=o[1];b.dataset.r=o[0];b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>selectRole(o[0]));r.appendChild(b);roleBtns.push(b);});
+  subEl.appendChild(r); selectRole("cdm");
+}
+function modeForm(){
+  subTitle.textContent="選陣型,再切換持球 / 無球看它變形";
+  subEl.innerHTML="";
+  const phaseLabel={paper:"紙上",poss:"持球",def:"無球"};
+  const descKey={paper:"dp",poss:"dpo",def:"dde"};
+  const fRow=document.createElement("div"); fRow.className="row";
+  const pRow=document.createElement("div"); pRow.className="row"; pRow.style.marginTop="8px";
+  const fBtns=[],pBtns=[];
+  function show(){
+    const f=state.form,ph=state.phase,F=FORMS[f];
+    place(F[ph]);
+    setGhosts(F.paper);
+    if(ph==="paper"){gDisp.innerHTML="";} else {drawDisp(F.paper,F[ph]);}
+    fBtns.forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===f));
+    pBtns.forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===ph));
+    const extra = ph==="paper" ? "藍=後衛　灰=中場　橘=前鋒" : "虛線圈=紙上位置,橘線=移動軌跡(線最長的就是變形的主角)";
+    setPanel("第三站 · 陣型(會呼吸的骨架)",f+" · "+phaseLabel[ph],`<p>${F[descKey[ph]]}</p>${cue("看球時問","這隊持球時誰壓上?無球時誰退回?哪個人的移動讓紙上陣型變成真實形狀?")}<p class="meta" style="font-size:.82rem;color:var(--dim)">${extra}</p>`);
+  }
+  Object.keys(FORMS).forEach(k=>{const b=document.createElement("button");b.textContent=k;b.dataset.f=k;b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>{state.form=k;show();});fRow.appendChild(b);fBtns.push(b);});
+  ["paper","poss","def"].forEach(p=>{const b=document.createElement("button");b.textContent=phaseLabel[p];b.dataset.p=p;b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>{state.phase=p;show();});pRow.appendChild(b);pBtns.push(b);});
+  subEl.append(fRow,pRow);
+  if(!state.form)state.form="4-3-3";
+  if(!state.phase)state.phase="poss";
+  show();
+}
+let seqTimer=null;
+function stopSeq(){ if(seqTimer){clearInterval(seqTimer);seqTimer=null;} }
+function playSeq(eyebrow,item,legend){
+  stopSeq();
+  const F=item.frames;
+  setPanel(eyebrow,item.t,`<p>${item.lead}</p><p class="meta" style="font-size:.78rem;color:var(--dim)">▸ 自動播放中,也可點下面每一步自己看;點任一步會停住,方便慢慢讀圖。</p><div class="seq-tools"><button id="seqReplay" type="button">重播動畫</button><button id="seqPause" class="ghost-btn" type="button">停在目前這拍</button></div>`+F.map((f,i)=>`<div class="meta step" data-s="${i}" tabindex="0" role="button"><div class="k">${f.k}</div><p>${f.cap}</p></div>`).join("")+legend);
+  const steps=[...panelEl.querySelectorAll(".step")];
+  function apply(i){
+    const f=F[i];
+    place(f.dots);
+    if(f.ball){ball.setAttribute("opacity","1");ball.setAttribute("fill","var(--chalk)");ball.setAttribute("cx",f.ball[0]);ball.setAttribute("cy",f.ball[1]);}else{ball.setAttribute("opacity","0");}
+    drawAnno(f.anno||{});
+    steps.forEach(s=>s.classList.toggle("on",+s.dataset.s===i));
+  }
+  steps.forEach(s=>{const j=+s.dataset.s;const go=()=>{stopSeq();apply(j);};s.addEventListener("click",go);s.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});});
+  const replayBtn=document.getElementById("seqReplay"), pauseBtn=document.getElementById("seqPause");
+  const startAuto=()=>{ if(!reduce){ let i=0; const L=F.length+1; seqTimer=setInterval(()=>{ i=(i+1)%L; if(i<F.length)apply(i); },1750); } };
+  replayBtn.addEventListener("click",()=>{stopSeq();apply(0);startAuto();});
+  pauseBtn.addEventListener("click",()=>stopSeq());
+  apply(0);
+  startAuto();
+}
+let momBs=[];
+function showMoment(k){
+  const m=M4[k]; place(m.dots); drawAnno(m.anno);
+  momBs.forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
+  setPanel("第四站 · "+m.ph,m.t,`<p style="color:var(--mark);font-size:.9rem;font-weight:600;margin-bottom:.3rem">${m.q}</p><p>${m.sit}</p>`+metaBlocks([["我方目標",m.goal],["怎麼做",m.how]])+LG_TEAM);
+}
+function modeMoment(){
+  subTitle.textContent="自動循環看節奏 · 點任一個時刻可展開四拍細部分解";
+  subEl.innerHTML="";
+  const order=["att","dtr","def","atr"], lab={att:"進攻組織",dtr:"防守轉換",def:"防守組織",atr:"進攻轉換"};
+  const r=document.createElement("div"); r.className="row"; momBs=[];
+  order.forEach(k=>{const b=document.createElement("button");b.textContent=lab[k];b.dataset.k=k;b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>{stopSeq();momBs.forEach(x=>x.setAttribute("aria-pressed",x.dataset.k===k));playSeq("第四站 · "+TRANS[k].ph,TRANS[k],LG_TEAM);});r.appendChild(b);momBs.push(b);});
+  subEl.appendChild(r);
+  let i=0; showMoment(order[0]);
+  if(!reduce){ seqTimer=setInterval(()=>{ i=(i+1)%order.length; showMoment(order[i]); },2300); }
+}
+function modeMech(){
+  subTitle.textContent="選一個機制,看它怎麼一步步發生";
+  subEl.innerHTML="";
+  const {r}=rowButtons([{key:"build",label:"後場出球"},{key:"third",label:"第三人跑動"},{key:"wing",label:"邊路傳中"},{key:"press",label:"壓迫陷阱"},{key:"line",label:"防線高度"},{key:"mark",label:"盯防方式"},{key:"set",label:"定位球(進攻)"},{key:"setdef",label:"定位球(防守)"}],k=>playSeq("第五站 · 運作機制",MECH[k],LG_AD));
+  subEl.appendChild(r); r.querySelector("button").click();
+}
+function modeSup(){
+  subTitle.textContent="選一種優勢,看它怎麼被製造出來";
+  subEl.innerHTML="";
+  const {r}=rowButtons([{key:"num",label:"數量優勢"},{key:"pos",label:"位置優勢"},{key:"qual",label:"質量優勢"}],k=>playSeq("第六站 · 製造優勢",SUP[k],LG_AD));
+  subEl.appendChild(r); r.querySelector("button").click();
+}
+function modeStyle(){
+  subTitle.textContent="選一種踢法 · 整隊重排,招牌動作會循環演示";
+  subEl.innerHTML="";
+  const {r}=rowButtons([{key:"poss",label:"控球"},{key:"press",label:"高位逼搶"},{key:"counter",label:"防守反擊"},{key:"low",label:"龜縮防守"},{key:"direct",label:"直接打法"}],k=>{
+    const s=STYLES[k]; place(s.dots);
+    setPanel("第七站 · 戰術風格",s.t,`<p>${s.d}</p>${cue("看球時問","這支球隊失去球後第一反應是搶回來,還是退回來?拿到球後是慢慢控,還是立刻往前打?")}<p class="meta" style="font-size:.82rem;color:var(--dim)">藍=後衛　灰=中場　橘=前鋒;循環的球與箭頭就是這套打法的招牌動作。</p>`);
+    startStyleLoop(k);
+  });
+  subEl.appendChild(r); r.querySelector("button").click();
+}
+function modePhilo(){
+  subTitle.textContent="拖動:結構型 ↔ 關係型";
+  place(STRUCT.map(p=>D(p[0],p[1],"","role")));
+  subEl.innerHTML="";
+  const w=document.createElement("div");
+  w.innerHTML=`<input type="range" min="0" max="100" value="0" id="philoSlider" aria-label="結構型到關係型"><div class="scale"><span>結構型</span><span>關係型</span></div>`;
+  subEl.appendChild(w);
+  const L=(a,b,t)=>a+(b-a)*t;
+  const TXT={
+   s:["第八站 · 組織哲學 (Positionism)","結構型 · 位置足球","「位置」主導一切。把球場劃成格子,佔好區域、維持間距,在目標區塊製造優勢,耐心傳導等空檔。","優點:控制力強、丟球後因結構完整能立刻反搶(就地搶回)。　弱點:可能變可預測、淪為空洞控球。代表:瓜迪奧拉。"],
+   r:["第八站 · 組織哲學 (Relationism)","關係型","「關係」主導一切。沒有固定位置,依隊友與默契即時反應。聚向球側擠成一團、靠短傳撞牆(二過一),丟球就近群起反搶。","優點:創造力、不可預測、化學反應。　弱點:另一側留空、難複製、吃個人能力與默契。代表:迪尼茲。"]
+  };
+  function upd(v){
+    const t=v/100;
+    pool.forEach((d,i)=>{if(i<11){const x=L(STRUCT[i][0],RELATE[i][0],t),y=L(STRUCT[i][1],RELATE[i][1],t);d.outer.setAttribute("transform",`translate(${x},${y})`);}});
+    ball.setAttribute("cx",L(SB[0],RB[0],t)); ball.setAttribute("cy",L(SB[1],RB[1],t));
+    const c=t<.5?TXT.s:TXT.r;
+    setPanel(c[0],c[1],`<p>${c[2]}</p>${cue("看球時問","球員是在守固定格子,還是一直靠近球和隊友形成小組?")}<p class="meta" style="font-size:.85rem;color:var(--sage)">${c[3]}</p>`);
+  }
+  document.getElementById("philoSlider").addEventListener("input",e=>upd(+e.target.value));
+  upd(0);
+}
+
+setMode("geo");
+
+const CHK=["別只看球。看無球那一側的跑位與防線移動。","死球前暫停一下,純看兩隊站位形狀。","盯邊後衛——壓上或留守,反映用幾後衛。","每次轉換問:這隊選了反擊/反搶,還是收回重整?","找出場上沒人盯的那個自由人在哪。","挑一兩支風格鮮明的球隊長期看,培養盤感。"];
+(function(){const w=document.getElementById("checks");CHK.forEach((c,i)=>{const e=document.createElement("div");e.className="chk";e.innerHTML=`<div class="num">${String(i+1).padStart(2,"0")}</div><p>${c}</p>`;w.appendChild(e);});})();
+</script>
+</body>
+</html>
