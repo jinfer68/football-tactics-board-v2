@@ -647,8 +647,46 @@ function startStyleLoop(key){
   applyStyleFrame(key,L[0]);
   if(!reduce){let i=0;seqTimer=setInterval(()=>{i=(i+1)%L.length;applyStyleFrame(key,L[i]);},1400);}
 }
-const RELATE=[[150,432],[105,360],[175,358],[70,300],[100,278],[60,250],[95,252],[78,230],[118,262],[88,318],[235,150]];
-const SB=[185,290],RB=[86,272];
+const PHILO_SEQ={
+ struct:{
+  t:"結構型 · 位置足球",
+  lead:"位置主導一切。每人守住預設的格子；當壓迫來臨，其他人移到「對的位置」提供出口——整體形狀維持不變，紀律取代溝通。",
+  frames:[
+   {k:"起點",
+    cap:"我方（橘）均勻佔滿各條通道：後腰居中、兩翼拉開，每個格子都有人守。注意右側和左側是對稱的。",
+    dots:[D(150,432,"GK","atk"),D(52,348,"","atk"),D(110,360,"","atk"),D(190,360,"","atk"),D(248,348,"","atk"),D(150,296,"","atk"),D(92,248,"","atk"),D(208,248,"","atk"),D(48,162,"","atk"),D(150,128,"","atk"),D(252,162,"","atk")],
+    ball:[150,260]},
+   {k:"觸發",
+    cap:"左中前衛在半空間持球，對手逼近施壓——正面出球路線被封住，需要其他出口。",
+    dots:[D(150,432,"GK","atk"),D(52,348,"","atk"),D(110,360,"","atk"),D(190,360,"","atk"),D(248,348,"","atk"),D(150,296,"","atk"),D(92,248,"","atk"),D(208,248,"","atk"),D(48,162,"","atk"),D(150,128,"","atk"),D(252,162,"","atk")],
+    ball:[92,248],
+    anno:{texts:[[108,234,"壓迫","var(--cool)",7]],lines:[[118,239,100,249,"var(--cool)",1.5,"3 3"]]}},
+   {k:"結構型回應",
+    cap:"後腰斜插到身後提供回傳；右中前衛補進後腰的格子；左翼拉邊給縱向出口。三個選擇，每個都在預設位置——持球者掃視格子找空的那個，不需要喊人。",
+    dots:[D(150,432,"GK","atk"),D(52,348,"","atk"),D(110,360,"","atk"),D(190,360,"","atk"),D(248,348,"","atk"),D(118,278,"","atk"),D(92,248,"","atk"),D(158,272,"","atk"),D(34,180,"","atk"),D(150,128,"","atk"),D(252,162,"","atk")],
+    ball:[92,248],
+    anno:{ring:["ellipse",96,222,74,62],arrows:[[150,292,122,283,"var(--mark)",1.8],[208,244,162,268,"var(--mark)",1.8],[48,165,36,182,"var(--mark)",1.8]]}}
+  ]},
+ relate:{
+  t:"關係型 · 流動足球",
+  lead:"關係主導一切。沒有固定格子要守；隊友受壓，附近的人靠攏形成三角支援——形狀由互動決定，不是事先規定的站位義務。",
+  frames:[
+   {k:"起點",
+    cap:"相同的起點，但關係型球員沒有「非守不可」的格子——站位更由彼此的距離與當下的關係決定。",
+    dots:[D(150,432,"GK","atk"),D(52,348,"","atk"),D(110,360,"","atk"),D(190,360,"","atk"),D(248,348,"","atk"),D(150,296,"","atk"),D(92,248,"","atk"),D(208,248,"","atk"),D(48,162,"","atk"),D(150,128,"","atk"),D(252,162,"","atk")],
+    ball:[150,260]},
+   {k:"觸發",
+    cap:"同樣的情境：左中前衛在半空間持球，對手逼近——相同的問題，看不同的解法。",
+    dots:[D(150,432,"GK","atk"),D(52,348,"","atk"),D(110,360,"","atk"),D(190,360,"","atk"),D(248,348,"","atk"),D(150,296,"","atk"),D(92,248,"","atk"),D(208,248,"","atk"),D(48,162,"","atk"),D(150,128,"","atk"),D(252,162,"","atk")],
+    ball:[92,248],
+    anno:{texts:[[108,234,"壓迫","var(--cool)",7]],lines:[[118,239,100,249,"var(--cool)",1.5,"3 3"]]}},
+   {k:"關係型回應",
+    cap:"附近三到四人主動靠攏：後腰貼近形成三角、邊後衛套上做縱深、前鋒回撤參與組織。右側因此變稀，但左路形成局部多打少。球在哪，能量就聚在哪——代價是另一側留空。",
+    dots:[D(150,432,"GK","atk"),D(65,215,"","atk"),D(110,360,"","atk"),D(190,360,"","atk"),D(248,348,"","atk"),D(112,230,"","atk"),D(92,248,"","atk"),D(208,248,"","atk"),D(60,192,"","atk"),D(118,198,"","atk"),D(252,162,"","atk")],
+    ball:[92,248],
+    anno:{ring:["ellipse",90,218,70,68],arrows:[[150,292,116,236,"var(--mark)",1.8],[52,344,67,222,"var(--mark)",1.8],[48,164,62,194,"var(--mark)",1.8],[150,128,120,200,"var(--mark)",1.8]]}}
+  ]}
+};
 
 /* ---------- controller ---------- */
 const state={mode:"geo"};
@@ -718,7 +756,7 @@ const CONCEPT={
   mech:["運作機制","球隊在場上實際怎麼做:出球、防線、盯人、定位球"],
   sup:["製造優勢","一切戰術的共同目的——所有動作都在製造優勢"],
   style:["戰術風格","把以上所有選擇,打包成一支球隊的性格"],
-  philo:["組織哲學","用「位置」還是「關係」來組織球隊"]
+  philo:["組織哲學","相同的危機，兩種截然不同的回應——差別在組織互動的嚴謹程度"]
 };
 const COACH={
   geo:["小白先看這裡","先不要背名詞。看球場被切成幾條路:中路最危險、邊路最寬、半空間最難守。點不同區域時,問自己:球在這裡,進攻方多了什麼選擇?"],
@@ -728,7 +766,7 @@ const COACH={
   mech:["小白先看這裡","把每個機制都當成三拍小故事:因=遇到什麼問題,法=球員怎麼移動解決,果=最後得到什麼空間或機會。"],
   sup:["小白先看這裡","所有戰術都在製造優勢。看動畫時只問一件事:這次是人比較多、位置比較好,還是單挑能力比較強?"],
   style:["小白先看這裡","風格不是口號,是重複選擇。看整隊站得高或低、球往前快或慢、丟球後搶或退,你就能看出一支球隊的性格。"],
-  philo:["小白先看這裡","拖動滑桿時看 11 個點:結構型像棋盤,每個人守格子;關係型像一群人靠近球,用默契和短傳連在一起。"]
+  philo:["小白先看這裡","兩種哲學的起點和觸發都一樣。專心看第三格：同一個危機，哪些隊友動了？往哪裡動？結構型：有人去補空格子。關係型：有人去靠近球。"]
 };
 function renderCoach(m){
   if(sessionStorage.getItem("coach_dismissed_"+m)){
@@ -882,26 +920,12 @@ function modeStyle(){
   subEl.appendChild(r); r.querySelector("button").click();
 }
 function modePhilo(){
-  subTitle.textContent="拖動:結構型 ↔ 關係型";
-  place(STRUCT.map(p=>D(p[0],p[1],"","role")));
+  subTitle.textContent="同一個觸發，兩種截然不同的回應";
   subEl.innerHTML="";
-  const w=document.createElement("div");
-  w.innerHTML=`<input type="range" min="0" max="100" value="0" id="philoSlider" aria-label="結構型到關係型"><div class="scale"><span>結構型</span><span>關係型</span></div>`;
-  subEl.appendChild(w);
-  const L=(a,b,t)=>a+(b-a)*t;
-  const TXT={
-   s:["第八站 · 組織哲學 (Positionism)","結構型 · 位置足球","「位置」主導一切。把球場劃成格子,佔好區域、維持間距,在目標區塊製造優勢,耐心傳導等空檔。","優點:控制力強、丟球後因結構完整能立刻反搶(就地搶回)。　弱點:可能變可預測、淪為空洞控球。代表:瓜迪奧拉。"],
-   r:["第八站 · 組織哲學 (Relationism)","關係型","「關係」主導一切。沒有固定位置,依隊友與默契即時反應。聚向球側擠成一團、靠短傳撞牆(二過一),丟球就近群起反搶。","優點:創造力、不可預測、化學反應。　弱點:另一側留空、難複製、吃個人能力與默契。代表:迪尼茲。"]
-  };
-  function upd(v){
-    const t=v/100;
-    pool.forEach((d,i)=>{if(i<11){const x=L(STRUCT[i][0],RELATE[i][0],t),y=L(STRUCT[i][1],RELATE[i][1],t);d.outer.setAttribute("transform",`translate(${x},${y})`);}});
-    ball.setAttribute("cx",L(SB[0],RB[0],t)); ball.setAttribute("cy",L(SB[1],RB[1],t));
-    const c=t<.5?TXT.s:TXT.r;
-    setPanel(c[0],c[1],`<p>${c[2]}</p>${cue("看球時問","球員是在守固定格子,還是一直靠近球和隊友形成小組?")}<p class="meta" style="font-size:.85rem;color:var(--sage)">${c[3]}</p>`);
-  }
-  document.getElementById("philoSlider").addEventListener("input",e=>upd(+e.target.value));
-  upd(0);
+  ball.setAttribute("opacity","1");
+  const {r}=rowButtons([{key:"struct",label:"結構型"},{key:"relate",label:"關係型"}],k=>playSeq("第八站 · 組織哲學",PHILO_SEQ[k],""));
+  subEl.appendChild(r);
+  r.querySelector("button").click();
 }
 
 setMode("geo");
